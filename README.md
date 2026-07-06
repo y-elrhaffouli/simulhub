@@ -1,78 +1,52 @@
 # SimulHub — Conference Interpreting Training Hub
 
-A training platform for conference interpreting students and professors: students
-practice interpreting recorded/text prompts, submit renditions, and get rubric-based
-feedback from professors; professors manage courses, materials, and grading; admins
-manage users and the material database.
+A training platform for conference interpreting students and professors.
 
-Stack: React 19 + Vite (frontend), Express (backend/API), a JSON file as the
-database (`server-data/db.json`), local disk for uploaded audio (`server-data/uploads/`).
-This is intentionally simple so it costs nothing to run — good for testing, not
-intended for production-scale traffic.
-
-## Run locally
-
-```bash
-npm install
-npm run dev
-```
-Open http://localhost:3000. Demo accounts (any password, login is by email only):
+Demo accounts (any password works, login is by email only):
 - student@interpret.edu
 - professor@interpret.edu
 - admin@interpret.edu
 
-## Deploy a live demo for free — Fly.io
+## Deploy for free, no credit card — step by step
 
-Fly's free allowance (3 small shared-cpu VMs + 3GB persistent volume storage) is
-enough to run this app always-on with no cold starts and with data that survives
-restarts — good for an actual live demo, not just quick testing.
+### Part 1: Put this code on GitHub
+1. Go to github.com and sign up (free).
+2. Click **+** (top right) → **New repository**. Name it `simulhub`, keep it Public,
+   click **Create repository**.
+3. On the new repo page, click **"uploading an existing file"**.
+4. Select every file/folder in this project and drag them into the browser window.
+5. Click **Commit changes**.
 
-1. Install the CLI and sign up (no credit card required for the free allowance):
-   ```bash
-   curl -L https://fly.io/install.sh | sh
-   fly auth signup
-   ```
-2. From this project folder, create the app (it will detect the included `fly.toml`):
-   ```bash
-   fly launch --no-deploy
-   ```
-   If it asks to overwrite `fly.toml`, say no — the one in this repo is already
-   configured (always-on machine, persistent volume mount, correct port, Paris
-   region for lower latency). Fly app names are globally unique, so if `simulhub`
-   is taken it'll ask you to pick another — update the `app` line in `fly.toml`
-   to match.
-3. Create the persistent volume for the database/uploads (must match the volume
-   name in `fly.toml`, `simulhub_data`, and the region in `primary_region`):
-   ```bash
-   fly volumes create simulhub_data --size 1 --region cdg
-   ```
-4. Deploy:
-   ```bash
-   fly deploy
-   ```
-5. Open it:
-   ```bash
-   fly open
-   ```
+### Part 2: Deploy on Render
+1. Go to render.com → **Get Started** → **Sign up with GitHub**.
+2. **New +** → **Web Service** → **Connect** next to your `simulhub` repo.
+3. Fill in:
+   - Runtime: **Node**
+   - Build Command: `npm install && npm run build`
+   - Start Command: `npm start`
+   - Instance Type: **Free**
+4. Click **Create Web Service** and wait for it to say **"Live"**.
+5. Your app URL will be shown at the top, like `https://simulhub.onrender.com`.
 
-This keeps one machine running continuously (`min_machines_running = 1`,
-`auto_stop_machines = false`), so there's no 30-60s wake-up delay like a typical
-free-tier "sleeps when idle" host. Data in `server-data/` (the JSON "database"
-and uploaded audio) lives on the volume and survives restarts and redeploys.
+### Part 3: Keep it from sleeping (UptimeRobot, free)
+1. Go to uptimerobot.com → **Register** (free).
+2. **+ Add New Monitor** → Type: `HTTP(s)` → paste your Render URL → Interval: `5 minutes`.
+3. **Create Monitor**.
 
-To push updates later, just run `fly deploy` again from this folder — the volume
-data is untouched by redeploys.
+This pings your app every 5 minutes so Render never puts it to sleep — visitors
+get an instantly-loaded app instead of a 30-60s wake-up delay. Note: pushing new
+code to GitHub still triggers a fresh rebuild and resets the demo data back to
+the seed accounts; normal visitor traffic does not.
 
-## Alternative — Render.com (simpler setup, but sleeps when idle)
+## Run it on your own computer (optional)
+```bash
+npm install
+npm run dev
+```
+Then open http://localhost:3000
 
-If you'd rather not install a CLI, `render.yaml` is included for Render's free
-web service tier. Push this repo to GitHub, then in the Render dashboard:
-**New → Blueprint** → select the repo → deploy. Note: Render's free tier spins
-down after ~15 min idle (slow wake-up) and its filesystem is not persistent
-across redeploys, so it's better suited to casual testing than a live demo.
-
-
-## Project structure
-- `server.ts` — Express API + serves the built frontend in production
-- `src/` — React frontend (dashboards for student/professor/admin)
-- `server-data/` — generated at runtime, not committed to git
+## Other deploy options included in this folder
+- `Dockerfile` + `fly.toml` — for deploying to Fly.io instead (requires adding a
+  card for identity verification, even though it stays within the free usage
+  allowance). Only needed if you want an always-on demo without the UptimeRobot
+  workaround.
